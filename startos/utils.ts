@@ -76,7 +76,7 @@ export async function appSubcontainer(
     effects,
     { imageId: 'app' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'storage',
+      volume: sdk.volumes.storage,
       subpath: null,
       mountpoint: `${APP_DIR}/storage`,
       readonly: false,
@@ -95,7 +95,7 @@ export function mysqlSubcontainer(effects: T.Effects, name: string) {
     effects,
     { imageId: 'mysql' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'mysql',
+      volume: sdk.volumes.mysql,
       subpath: null,
       mountpoint: MYSQL_DATADIR,
       readonly: false,
@@ -122,10 +122,10 @@ export function mysqlDaemon(
     },
     ready: {
       display: null,
-      fn: async () => {
+      fn: async (signal: AbortSignal) => {
         const { exitCode } = await sub.exec(
           ['mysql', '-h', '127.0.0.1', '-u', 'root', '-e', 'SELECT 1'],
-          { env: { MYSQL_PWD: password } },
+          { env: { MYSQL_PWD: password }, abort: signal },
         )
         return exitCode === 0
           ? { result: 'success' as const, message: null }
