@@ -38,6 +38,10 @@ The Booking Page lists every service and provider, and customers choose. To send
 
 Each link is built from the address you are signed in on, so copy it while you are using the address your customers use. To let customers book with whoever is free, turn on **Display Any Provider Option** under **Settings** → **Booking Settings**.
 
+### CAPTCHA
+
+Customers type a short code from an image before they book or change an appointment, and you and your staff do the same to sign in or reset a password. This keeps scripts from filling your calendar with fake bookings. To change it, use **Require CAPTCHA** under **Settings** → **Booking Settings**.
+
 ### Changing the administrator password
 
 You can also change the administrator password in Easy!Appointments under your account settings, and that change is kept. Running **Set Admin Password** replaces it with a new one. Restoring from a backup puts back the password **Set Admin Password** last gave you.

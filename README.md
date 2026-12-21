@@ -55,7 +55,7 @@ Three volumes. All appointment data lives in MySQL.
 | `storage` | `/var/www/html/storage` (`app`) | Upstream's `storage/`: file sessions, logs, cache, the unused `uploads/` and `backups/`, plus `.startos-admin-password` |
 | `startos` | not mounted in a subcontainer   | `store.json`                                                                                                            |
 
-Apache refuses all requests for `storage/`. It sits under the document root, and upstream's image would otherwise serve its files raw.
+Apache serves only `/`, `/index.php` and `/assets/`, and answers 403 to every other path. Upstream's image keeps `storage/`, `vendor/`, `composer.json` and `CHANGELOG.md` under the document root and would otherwise serve files from them.
 
 ## File Models
 
@@ -75,7 +75,7 @@ Generated on every start:
 | `/var/www/html/config.php`                   | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
 | `/var/www/html/application/config/email.php` | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
 | `/usr/local/etc/php/conf.d/zz-startos.ini`   | `xdebug.mode = off`                                                                                                                                   |
-| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName`, and the deny for `storage/`                                                                                                             |
+| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName`, and the deny for every path but `/`, `/index.php` and `/assets/`                                                                        |
 
 `BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL or SMTP restarts the service.
 
@@ -102,7 +102,7 @@ MySQL is not exposed. Google Calendar sync needs the host on a public HTTPS doma
 
 The upstream web installer is never reachable, because the package installs the application during init.
 
-1. **On install,** init starts a temporary MySQL and runs `php index.php console install`. That creates the schema and upstream's seed data: an `administrator` account whose password is `administrator`, a provider "Jane Doe", a customer "James Doe", a service "Service", and placeholder company settings. These are the same records the web installer would create.
+1. **On install,** init starts a temporary MySQL and runs `php index.php console install`. That creates the schema and upstream's seed data: an `administrator` account whose password is `administrator`, a provider "Jane Doe", a customer "James Doe", a service "Service", and placeholder company settings. These are the same records the web installer would create. The `require-captcha` oneshot then turns on **Require CAPTCHA**, which upstream leaves off.
 2. **Before the first start,** a critical task blocks the service until **Set Admin Password** has stored a password, so the seeded `administrator` password never goes live.
 3. **On every start,** the `admin-password` oneshot compares the stored password with a SHA-256 digest in `storage/.startos-admin-password`.
    - When they differ, or the digest file is missing, it bcrypts the stored password into the lowest-id admin account and rewrites the digest.
@@ -148,7 +148,8 @@ The `mysql` and `startos` volumes are copied whole. StartOS stops the service be
 3. The upstream Docker image's environment variables (`BASE_URL`, `DB_*`, `MAIL_*`, `GOOGLE_*`) have no effect. The package writes the config files. Google Calendar credentials are entered in the web UI.
 4. The interface language default is fixed to English. Each user and customer can still choose their own.
 5. Xdebug is disabled.
-6. Payments, SMS and reminders, which are upstream's paid hosted services, are not included.
+6. **Require CAPTCHA** is on in a new install, for booking, sign-in and password recovery. It is an ordinary setting after that, and updates never change it. The REST API is not affected.
+7. Payments, SMS and reminders, which are upstream's paid hosted services, are not included.
 
 ---
 
