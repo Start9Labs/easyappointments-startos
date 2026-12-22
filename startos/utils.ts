@@ -61,9 +61,9 @@ export const phpIni = `xdebug.mode = off
 `
 
 export const apacheConf = `ServerName localhost
-<Directory ${APP_DIR}/storage>
+<LocationMatch "^/(?!$|index\\.php(/|$)|assets/)">
     Require all denied
-</Directory>
+</LocationMatch>
 `
 
 /** The app image with its storage volume mounted and the package-owned config files in place. */

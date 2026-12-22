@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.6.1:1',
+  version: '1.6.1:2',
   releaseNotes: {
     en_US:
-      'Fixes hangs when starting or stopping the service. The Web Interface check now fails if the login page returns an error. When submitting SMTP settings through the API, omit unset optional text fields or send `null` instead of an empty string.',
+      'The web server no longer serves files that reveal the installed version, such as the changelog. If your Booking Page is on the public internet, turn on **Require CAPTCHA** under **Settings** → **Booking Settings** in Admin to keep scripts from making fake bookings.',
     es_ES:
-      'Corrige bloqueos al iniciar o detener el servicio. La comprobación de la interfaz web ahora falla si la página de inicio de sesión devuelve un error. Al enviar la configuración SMTP por la API, omite los campos de texto opcionales sin valor o envía `null` en lugar de una cadena vacía.',
+      'El servidor web ya no sirve archivos que revelan la versión instalada, como el registro de cambios. Si tu página de reservas está en internet, activa **Require CAPTCHA** en **Settings** → **Booking Settings** en Admin para evitar que los scripts creen reservas falsas.',
     de_DE:
-      'Behebt Hänger beim Starten oder Stoppen des Dienstes. Die Prüfung der Weboberfläche schlägt jetzt fehl, wenn die Anmeldeseite einen Fehler zurückgibt. Bei SMTP-Einstellungen über die API ungenutzte optionale Textfelder weglassen oder `null` statt einer leeren Zeichenfolge übergeben.',
+      'Der Webserver liefert keine Dateien mehr aus, die die installierte Version verraten, etwa das Änderungsprotokoll. Wenn deine Buchungsseite öffentlich im Internet steht, schalte in Admin unter **Settings** → **Booking Settings** die Option **Require CAPTCHA** ein, damit Skripte keine falschen Buchungen anlegen.',
     pl_PL:
-      'Naprawiono zawieszanie się usługi podczas uruchamiania lub zatrzymywania. Sprawdzanie interfejsu WWW zgłasza teraz błąd, gdy strona logowania zwraca błąd. Przy przesyłaniu ustawień SMTP przez API pomiń niewypełnione opcjonalne pola tekstowe lub przekaż `null` zamiast pustego ciągu znaków.',
+      'Serwer WWW nie udostępnia już plików ujawniających zainstalowaną wersję, takich jak lista zmian. Jeśli Twoja strona rezerwacji jest dostępna w internecie, włącz w Admin opcję **Require CAPTCHA** w **Settings** → **Booking Settings**, aby skrypty nie tworzyły fałszywych rezerwacji.',
     fr_FR:
-      'Corrige les blocages au démarrage ou à l’arrêt du service. La vérification de l’interface web échoue désormais si la page de connexion renvoie une erreur. Lors de l’envoi des paramètres SMTP via l’API, omettez les champs de texte facultatifs non renseignés ou envoyez `null` au lieu d’une chaîne vide.',
+      'Le serveur web ne sert plus les fichiers qui révèlent la version installée, comme le journal des modifications. Si votre page de réservation est accessible sur Internet, activez **Require CAPTCHA** sous **Settings** → **Booking Settings** dans Admin pour empêcher les scripts de créer de fausses réservations.',
   },
   migrations: {
     up: async ({ effects }) => {},

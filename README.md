@@ -55,11 +55,11 @@ Three volumes. All appointment data lives in MySQL.
 | `storage` | `/var/www/html/storage` (`app`) | Upstream's `storage/`: file sessions, logs, cache, the unused `uploads/` and `backups/`, plus `.startos-admin-password` |
 | `startos` | not mounted in a subcontainer   | `store.json`                                                                                                            |
 
-Apache refuses all requests for `storage/`. It sits under the document root, and upstream's image would otherwise serve its files raw.
+Apache restricts HTTP access to `/`, `/index.php` and its routes, and the `/assets/` tree. Upstream's image keeps `storage/`, `vendor/`, `composer.json` and `CHANGELOG.md` under the document root and would otherwise serve files from them.
 
 ## File Models
 
-The package keeps one file model and generates three files into the `app` container's root filesystem on every start. A hand edit to any generated file is lost at the next start.
+The package keeps one file model and generates the files below into the `app` container's root filesystem on every start. A hand edit to any generated file is lost at the next start.
 
 **`store.json`** (`startos` volume, JSON) holds:
 
@@ -75,7 +75,7 @@ Generated on every start:
 | `/var/www/html/config.php`                   | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
 | `/var/www/html/application/config/email.php` | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
 | `/usr/local/etc/php/conf.d/zz-startos.ini`   | `xdebug.mode = off`                                                                                                                                   |
-| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName`, and the deny for `storage/`                                                                                                             |
+| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName` and the public URL allowlist                                                                                                             |
 
 `BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL or SMTP restarts the service.
 
