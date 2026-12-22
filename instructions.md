@@ -19,6 +19,7 @@
 4. Open **Admin** and sign in.
 5. The install comes with sample records: a provider "Jane Doe", a customer "James Doe", a service called "Service", and placeholder company details. Under **Settings**, set your company name, email and working hours. Then rename or replace the sample provider and service, and delete the sample customer.
 6. Under **Users**, give your account a real name and email address, and add your providers and secretaries.
+7. If your Booking Page is on the public internet, turn on **Require CAPTCHA** under **Settings** → **Booking Settings**. It is off by default, and without it a script can fill your calendar with fake bookings. Customers then complete a CAPTCHA to book or reschedule, and you and your staff complete one to sign in or reset a password.
 
 ## Using Easy!Appointments
 
@@ -37,10 +38,6 @@ The Booking Page lists every service and provider, and customers choose. To send
 - next to a provider's name under **Users** → **Providers**, for that provider.
 
 Each link is built from the address you are signed in on, so copy it while you are using the address your customers use. To let customers book with whoever is free, turn on **Display Any Provider Option** under **Settings** → **Booking Settings**.
-
-### CAPTCHA
-
-Customers type a short code from an image before they book or change an appointment, and you and your staff do the same to sign in or reset a password. This keeps scripts from filling your calendar with fake bookings. To change it, use **Require CAPTCHA** under **Settings** → **Booking Settings**.
 
 ### Changing the administrator password
 

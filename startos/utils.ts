@@ -136,12 +136,6 @@ export function mysqlDaemon(
   }
 }
 
-export const requireCaptchaPhp = `
-$db = new mysqli('127.0.0.1', 'root', getenv('DB_PASSWORD'), '${DB_NAME}');
-$db->query("UPDATE ea_settings SET value = '1' WHERE name = 'require_captcha'");
-if ($db->affected_rows !== 1) { fwrite(STDERR, "CAPTCHA setting not updated\\n"); exit(1); }
-`
-
 export const applyAdminPasswordPhp = `
 $password = getenv('ADMIN_PASSWORD');
 if ($password === false || $password === '') exit(0);

@@ -8,7 +8,6 @@ import {
   emailPhp,
   mysqlDaemon,
   mysqlSubcontainer,
-  requireCaptchaPhp,
 } from '../utils'
 
 export const installApp = sdk.setupOnInit(async (effects, kind) => {
@@ -38,15 +37,6 @@ export const installApp = sdk.setupOnInit(async (effects, kind) => {
         user: 'www-data',
       },
       requires: ['mysql', 'chown'],
-    })
-    .addOneshot('require-captcha', {
-      subcontainer: appSub,
-      exec: {
-        command: ['php', '-r', requireCaptchaPhp],
-        env: { DB_PASSWORD: dbPassword },
-        user: 'www-data',
-      },
-      requires: ['install'],
     })
     .runUntilSuccess(300_000)
 })

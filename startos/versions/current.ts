@@ -4,15 +4,15 @@ export const current = VersionInfo.of({
   version: '1.6.1:2',
   releaseNotes: {
     en_US:
-      'New installs now require a CAPTCHA to book, sign in or reset a password. This update leaves your setting as it is: to turn it on, go to **Settings** → **Booking Settings** → **Require CAPTCHA** in Admin. The web server no longer serves files that reveal the installed version, such as the changelog.',
+      'The web server no longer serves files that reveal the installed version, such as the changelog. If your Booking Page is on the public internet, turn on **Require CAPTCHA** under **Settings** → **Booking Settings** in Admin to keep scripts from making fake bookings.',
     es_ES:
-      'Las instalaciones nuevas ahora exigen un CAPTCHA para reservar, iniciar sesión o restablecer una contraseña. Esta actualización no cambia tu configuración: para activarlo, ve a **Settings** → **Booking Settings** → **Require CAPTCHA** en Admin. El servidor web ya no sirve archivos que revelan la versión instalada, como el registro de cambios.',
+      'El servidor web ya no sirve archivos que revelan la versión instalada, como el registro de cambios. Si tu página de reservas está en internet, activa **Require CAPTCHA** en **Settings** → **Booking Settings** en Admin para evitar que los scripts creen reservas falsas.',
     de_DE:
-      'Neue Installationen verlangen jetzt ein CAPTCHA zum Buchen, Anmelden oder Zurücksetzen eines Passworts. Dieses Update lässt deine Einstellung unverändert: Zum Einschalten öffne in Admin **Settings** → **Booking Settings** → **Require CAPTCHA**. Der Webserver liefert keine Dateien mehr aus, die die installierte Version verraten, etwa das Änderungsprotokoll.',
+      'Der Webserver liefert keine Dateien mehr aus, die die installierte Version verraten, etwa das Änderungsprotokoll. Wenn deine Buchungsseite öffentlich im Internet steht, schalte in Admin unter **Settings** → **Booking Settings** die Option **Require CAPTCHA** ein, damit Skripte keine falschen Buchungen anlegen.',
     pl_PL:
-      'Nowe instalacje wymagają teraz kodu CAPTCHA przy rezerwacji, logowaniu i resetowaniu hasła. Ta aktualizacja nie zmienia Twojego ustawienia: aby je włączyć, przejdź w Admin do **Settings** → **Booking Settings** → **Require CAPTCHA**. Serwer WWW nie udostępnia już plików ujawniających zainstalowaną wersję, takich jak lista zmian.',
+      'Serwer WWW nie udostępnia już plików ujawniających zainstalowaną wersję, takich jak lista zmian. Jeśli Twoja strona rezerwacji jest dostępna w internecie, włącz w Admin opcję **Require CAPTCHA** w **Settings** → **Booking Settings**, aby skrypty nie tworzyły fałszywych rezerwacji.',
     fr_FR:
-      'Les nouvelles installations exigent désormais un CAPTCHA pour réserver, se connecter ou réinitialiser un mot de passe. Cette mise à jour ne modifie pas votre réglage : pour l’activer, ouvrez **Settings** → **Booking Settings** → **Require CAPTCHA** dans Admin. Le serveur web ne sert plus les fichiers qui révèlent la version installée, comme le journal des modifications.',
+      'Le serveur web ne sert plus les fichiers qui révèlent la version installée, comme le journal des modifications. Si votre page de réservation est accessible sur Internet, activez **Require CAPTCHA** sous **Settings** → **Booking Settings** dans Admin pour empêcher les scripts de créer de fausses réservations.',
   },
   migrations: {
     up: async ({ effects }) => {},
