@@ -67,17 +67,19 @@ The package keeps one file model and generates the files below into the `app` co
 - `adminPassword`: written by **Set Admin Password**.
 - `primaryUrl`: written by **Set Primary URL**.
 - `smtp`: written by **Configure SMTP**.
+- `jitsiUrl`: written by **Set Jitsi Server**. Empty means upstream's default, `https://meet.jit.si/`.
 
 Generated on every start:
 
-| File                                         | From                                                                                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/var/www/html/config.php`                   | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
-| `/var/www/html/application/config/email.php` | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
-| `/usr/local/etc/php/conf.d/zz-startos.ini`   | `xdebug.mode = off`                                                                                                                                   |
-| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName` and the public URL allowlist                                                                                                             |
+| File                                                   | From                                                                                                                                                  |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/var/www/html/config.php`                             | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
+| `/var/www/html/application/config/email.php`           | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
+| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsiUrl`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone when `jitsiUrl` is empty                                    |
+| `/usr/local/etc/php/conf.d/zz-startos.ini`             | `xdebug.mode = off`                                                                                                                                   |
+| `/etc/apache2/conf-enabled/zz-startos.conf`            | `ServerName` and the public URL allowlist                                                                                                             |
 
-`BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL or SMTP restarts the service.
+`BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL, SMTP or the Jitsi server restarts the service.
 
 Apache gets `PROXY_IPS` from the environment, set to the StartOS bridge subnet. That makes Easy!Appointments read the client address from `X-Forwarded-For`, so its per-IP rate limit and login lockout apply to each visitor rather than to the proxy. Every other setting (company, working plans, booking rules, integrations, LDAP, webhooks, API) lives in the database and is set in the web UI.
 
@@ -111,11 +113,12 @@ The upstream web installer is never reachable, because the package installs the 
 
 ## Actions
 
-Three actions, each safe to repeat, none taking more than a restart.
+Four actions, each safe to repeat, none taking more than a restart.
 
 - **Set Admin Password** — mints a new 24-character password, stores it, and returns it with the username `administrator`. When the service is running, it restarts so the `admin-password` oneshot applies the password. When stopped, the password applies at the next start. It targets the lowest-id admin account even if that account was renamed in the UI, so the username it shows is wrong after a rename.
 - **Set Primary URL** — chooses the address put into emailed links (confirmations, reschedule and cancel links, password resets). Rewrites `config.php` and restarts. Run it when customers receive links they cannot open.
 - **Configure SMTP** — off, StartOS system SMTP, or a custom server. Rewrites `email.php` and restarts. With SMTP off, bookings still succeed, but no notification is sent (the log shows `/usr/sbin/sendmail: not found`).
+- **Set Jitsi Server** — sets the server that hosts generated video call links, or upstream's `https://meet.jit.si/` when left empty. Restarts. It does not turn links on: that is **Integrations** → **Jitsi** in Admin (the `jitsi_enabled` setting), off by default. While it is on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. A link is stored with its appointment, so existing ones keep their old server.
 
 ## Tasks
 
@@ -177,6 +180,7 @@ actions:
   - set-admin-password
   - set-primary-url
   - manage-smtp
+  - set-jitsi-server
 tasks:
   - { action: set-admin-password, severity: critical }
   - { action: set-primary-url, severity: important }

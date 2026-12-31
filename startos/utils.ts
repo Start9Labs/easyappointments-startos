@@ -57,6 +57,20 @@ $config['newline'] = "\\r\\n";
 `
 }
 
+// Upstream hardcodes https://meet.jit.si/ in this class.
+export const jitsiClientPhp = (
+  url: string,
+) => `<?php defined('BASEPATH') or exit('No direct script access allowed');
+
+class Jitsi_client
+{
+    public function generate_link(): string
+    {
+        return ${php(url.replace(/\/+$/, '') + '/')} . bin2hex(random_bytes(8));
+    }
+}
+`
+
 export const phpIni = `xdebug.mode = off
 `
 

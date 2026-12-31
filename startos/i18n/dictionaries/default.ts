@@ -37,6 +37,13 @@ const dict = {
   // actions/manageSmtp.ts
   'Configure SMTP': 19,
   'Set the mail server Easy!Appointments uses for booking confirmations, notifications and password resets.': 20,
+
+  // actions/setJitsiServer.ts
+  'Set Jitsi Server': 23,
+  'Choose the Jitsi server that hosts the video call links Easy!Appointments creates for new appointments. Links are created only while Jitsi is enabled under Integrations in Admin.': 24,
+  'Jitsi URL': 25,
+  'The address your customers use to reach your Jitsi server. Leave empty to use the public server at meet.jit.si.': 26,
+  'Must be a web address such as https://meet.example.com': 27,
 } as const
 
 /**

@@ -11,6 +11,7 @@ import {
   chownStorage,
   configPhp,
   emailPhp,
+  jitsiClientPhp,
   mysqlDaemon,
   mysqlSubcontainer,
   uiPort,
@@ -21,7 +22,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const store = await storeJson.read().const(effects)
   if (!store) throw new Error(i18n('store.json not found'))
-  const { dbPassword, adminPassword, smtp } = store
+  const { dbPassword, adminPassword, smtp, jitsiUrl } = store
 
   const url =
     (await primaryUrl.bestUsable(effects).const()) ?? `http://localhost`
@@ -48,6 +49,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
     config: configPhp(url, dbPassword),
     email: emailPhp(smtpCredentials),
   })
+  if (jitsiUrl) {
+    await appSub.writeFile(
+      `${APP_DIR}/application/libraries/Jitsi_client.php`,
+      jitsiClientPhp(jitsiUrl),
+    )
+  }
   const console_ = (command: string): [string, ...string[]] => [
     'sh',
     '-c',
