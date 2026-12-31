@@ -36,11 +36,11 @@ Easy!Appointments can give every new appointment its own Jitsi video call link a
 
 Run **Set Jitsi Server** and choose where calls are hosted:
 
-- **Off** — no links are created.
+- **Off** — new appointments don't get automatic Jitsi links.
 - **Jitsi on this server** — install Jitsi Meet first, then choose the address your customers will open. For calls outside your network, follow Jitsi Meet's instructions for publishing its Web UI and media interfaces.
 - **External Jitsi server** — enter its address, starting with `https://` or `http://`, such as the public server at `https://meet.jit.si`.
 
-Use this action rather than the Jitsi switch under **Settings** → **Integrations** in Admin: once you have run it, that switch is reset to match at every start.
+Use this action rather than the Jitsi switch under **Settings** → **Integrations** in Admin: once you have run it, that switch is reset to match at every start. Saving the same choice also reapplies it.
 
 Changing the server does not update links you already sent. If a customer reschedules from the Booking Page while Jitsi is on, their appointment gets a fresh link. To add a link yourself, edit the appointment in the calendar and fill in **Meeting Link**.
 

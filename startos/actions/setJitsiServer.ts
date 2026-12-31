@@ -88,21 +88,24 @@ export const setJitsiServer = sdk.Action.withInput(
   },
 
   async ({ effects, input }) => {
-    if (input.jitsi.selection === 'off') {
-      await storeJson.merge(effects, { jitsi: { server: 'off', url: '' } })
-      return
-    }
-    const { selection: server, value } = input.jitsi
-    const { url } = value
+    const { jitsi: choice } = input
+    const server = choice.selection
+    const url = choice.selection === 'off' ? '' : choice.value.url
     if (server === 'local') {
       if (!(await localJitsiUrls(effects).once()).includes(url)) {
         throw new Error(
           i18n('Choose an address listed for Jitsi on this server.'),
         )
       }
-    } else if (!URL.canParse(url)) {
+    } else if (server === 'external' && !URL.canParse(url)) {
       throw new Error(i18n(invalidJitsiUrl))
     }
-    await storeJson.merge(effects, { jitsi: { server, url } })
+
+    const saved = await storeJson.read((s) => s.jitsi).once()
+    if (saved && saved.server === server && saved.url === url) {
+      // The Admin switch can differ from the saved choice.
+      return sdk.restart(effects)
+    }
+    return storeJson.merge(effects, { jitsi: { server, url } })
   },
 )
