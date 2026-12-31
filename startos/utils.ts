@@ -2,7 +2,6 @@ import { T } from '@start9labs/start-sdk'
 import {
   uiHostId as jitsiHostId,
   uiInterfaceId as jitsiInterfaceId,
-  uiPort as jitsiPort,
 } from 'jitsi-startos/startos/utils'
 import { sdk } from './sdk'
 
@@ -62,15 +61,32 @@ $config['newline'] = "\\r\\n";
 `
 }
 
-/** The addresses of Jitsi on this server, public domains first and HTTPS before HTTP. */
+const maxPhpHostnameLength = 253
+const dnsLabel = '[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?'
+const dnsHostname = `${dnsLabel}(?:\\.${dnsLabel})*`
+const ipv6Hostname = '\\[[0-9A-Fa-f:.]+\\]'
+const jitsiScheme = 'https?://'
+const jitsiPortPattern =
+  '[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]'
+const jitsiUrlSuffix = `(?::(?:${jitsiPortPattern}))?(?:/[A-Za-z0-9._~\\-]+)*/?`
+
+export const maxExternalJitsiUrlLength = 200
+export const externalJitsiUrlPattern = `^(?=.{1,${maxExternalJitsiUrlLength}}$)${jitsiScheme}${dnsHostname}${jitsiUrlSuffix}$`
+const localJitsiUrlPattern = new RegExp(
+  `^${jitsiScheme}(?:${dnsHostname}|${ipv6Hostname})${jitsiUrlSuffix}$`,
+)
+
+/** Enabled Jitsi addresses that can produce a valid appointment link. */
 export const localJitsiUrls = (effects: T.Effects) =>
   sdk.host.get(effects, { packageId: 'jitsi', hostId: jitsiHostId }, (host) => {
-    const address =
-      host?.bindings[jitsiPort]?.interfaces[jitsiInterfaceId]?.addressInfo
-        .nonLocal
+    const binding = Object.values(host?.bindings ?? {}).find(
+      ({ interfaces }) => jitsiInterfaceId in interfaces,
+    )
+    const address = binding?.interfaces[jitsiInterfaceId]?.addressInfo.nonLocal
     if (!address) return []
     return address
       .format('hostname-info')
+      .filter((h) => h.hostname.length <= maxPhpHostnameLength)
       .sort(
         (a, b) =>
           Number(b.metadata.kind === 'public-domain') -
@@ -78,6 +94,7 @@ export const localJitsiUrls = (effects: T.Effects) =>
           Number(b.ssl) - Number(a.ssl),
       )
       .map(address.toUrl)
+      .filter((url) => localJitsiUrlPattern.test(url) && URL.canParse(url))
   })
 
 // Upstream hardcodes https://meet.jit.si/ in this class.

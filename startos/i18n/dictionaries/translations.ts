@@ -38,6 +38,7 @@ export default {
     33: 'Servidor Jitsi externo',
     34: 'Aloja las videollamadas enlazadas desde las citas',
     35: 'Jitsi ya no tiene la dirección usada en los enlaces de videollamada. Elija otra.',
+    36: 'Elija una dirección de la lista de Jitsi en este servidor.',
   },
   de_DE: {
     0: 'Starte Easy!Appointments!',
@@ -76,6 +77,7 @@ export default {
     33: 'Externer Jitsi-Server',
     34: 'Hostet die in Terminen verlinkten Videoanrufe',
     35: 'Jitsi hat die in den Videoanruf-Links verwendete Adresse nicht mehr. Wählen Sie eine andere.',
+    36: 'Wählen Sie eine Adresse aus der Liste für Jitsi auf diesem Server.',
   },
   pl_PL: {
     0: 'Uruchamianie Easy!Appointments!',
@@ -114,6 +116,7 @@ export default {
     33: 'Zewnętrzny serwer Jitsi',
     34: 'Hostuje rozmowy wideo, do których prowadzą linki w wizytach',
     35: 'Jitsi nie ma już adresu używanego w linkach do rozmów wideo. Wybierz inny.',
+    36: 'Wybierz adres z listy Jitsi na tym serwerze.',
   },
   fr_FR: {
     0: 'Démarrage de Easy!Appointments !',
@@ -152,5 +155,6 @@ export default {
     33: 'Serveur Jitsi externe',
     34: 'Héberge les appels vidéo liés aux rendez-vous',
     35: 'Jitsi n’a plus l’adresse utilisée dans les liens d’appel vidéo. Choisissez-en une autre.',
+    36: 'Choisissez une adresse dans la liste de Jitsi sur ce serveur.',
   },
 } satisfies Record<string, LangDict>

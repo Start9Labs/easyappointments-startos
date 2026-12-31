@@ -1,16 +1,14 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { localJitsiUrls } from '../utils'
+import {
+  externalJitsiUrlPattern,
+  localJitsiUrls,
+  maxExternalJitsiUrlLength,
+} from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
-
-// PHP limits the full hostname to 253 characters.
-const maxJitsiUrlLength = 200
 const invalidJitsiUrl = 'Must be a web address such as https://meet.example.com'
-const label = '[A-Za-z0-9]([A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?'
-const port =
-  '([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])'
 
 export const setJitsiServer = sdk.Action.withInput(
   'set-jitsi-server',
@@ -62,10 +60,10 @@ export const setJitsiServer = sdk.Action.withInput(
                 default: 'https://meet.jit.si',
                 placeholder: 'https://meet.example.com',
                 inputmode: 'url',
-                maxLength: maxJitsiUrlLength,
+                maxLength: maxExternalJitsiUrlLength,
                 patterns: [
                   {
-                    regex: `^(?=.{1,${maxJitsiUrlLength}}$)https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
+                    regex: externalJitsiUrlPattern,
                     description: i18n(invalidJitsiUrl),
                   },
                 ],
@@ -86,7 +84,16 @@ export const setJitsiServer = sdk.Action.withInput(
 
   async ({ effects, input }) => {
     const { selection: server, value } = input.jitsi
-    if (!URL.canParse(value.url)) throw new Error(i18n(invalidJitsiUrl))
-    await storeJson.merge(effects, { jitsi: { server, url: value.url } })
+    const { url } = value
+    if (server === 'local') {
+      if (!(await localJitsiUrls(effects).once()).includes(url)) {
+        throw new Error(
+          i18n('Choose an address listed for Jitsi on this server.'),
+        )
+      }
+    } else if (!URL.canParse(url)) {
+      throw new Error(i18n(invalidJitsiUrl))
+    }
+    await storeJson.merge(effects, { jitsi: { server, url } })
   },
 )

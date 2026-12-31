@@ -50,6 +50,7 @@ const dict = {
   Address: 31,
   'The Jitsi address your customers will open. Customers outside your network need a public domain.': 32,
   'External Jitsi server': 33,
+  'Choose an address listed for Jitsi on this server.': 36,
 
   // dependencies.ts
   'Hosts the video calls linked from appointments': 34,
