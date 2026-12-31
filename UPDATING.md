@@ -26,7 +26,7 @@ curl -s "https://hub.docker.com/v2/repositories/library/mysql/tags?page_size=50&
 
 1. Set `dockerTag` to the newest tag for the release. When a suffixed rebuild exists, pin the suffixed tag, because the plain tag may have been re-pushed under it.
 2. Check that both arches are published: `docker manifest inspect <image>:<tag>`.
-3. Re-read upstream's `assets/docker-entrypoint.sh` and the release's `config-sample.php` and `application/config/email.php`. The package replaces the entrypoint, so `configPhp` and `emailPhp` in `startos/utils.ts` must match the files upstream expects.
+3. Re-read upstream's `assets/docker-entrypoint.sh` and the release's `config-sample.php` and `application/config/email.php`. The package replaces the entrypoint, so `configPhp` and `emailPhp` in `startos/utils.ts` must match the files upstream expects. `jitsiClientPhp` replaces `application/libraries/Jitsi_client.php`, so its class, methods and room name format must match upstream's, and the URL patterns in `startos/utils.ts` must accept nothing that `validate_url` in `application/helpers/security_helper.php` rejects. `applyJitsiEnabledPhp` writes the `jitsi_enabled` row of `ea_settings`, which must still be what `Booking.php` and `Calendar.php` read. Drop the replacement once upstream makes the domain configurable.
 4. Set the upstream part of the version in `startos/versions/current.ts` to the release.
 
 ### MySQL

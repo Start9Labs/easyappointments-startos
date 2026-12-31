@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.6.1:2',
+  version: '1.6.1:3',
   releaseNotes: {
     en_US:
-      'The web server no longer serves files that reveal the installed version, such as the changelog. If your Booking Page is on the public internet, turn on **Require CAPTCHA** under **Settings** → **Booking Settings** in Admin to keep scripts from making fake bookings.',
+      'Adds the **Set Jitsi Server** action, which gives every new appointment a video call link on Jitsi on this server or any other Jitsi server. Once you run it, it controls the Jitsi switch under **Integrations** in Admin.',
     es_ES:
-      'El servidor web ya no sirve archivos que revelan la versión instalada, como el registro de cambios. Si tu página de reservas está en internet, activa **Require CAPTCHA** en **Settings** → **Booking Settings** en Admin para evitar que los scripts creen reservas falsas.',
+      'Añade la acción **Establecer servidor Jitsi**, que da a cada cita nueva un enlace de videollamada en Jitsi en este servidor o en cualquier otro servidor Jitsi. Una vez ejecutada, controla el interruptor de Jitsi en **Integrations**, en Admin.',
     de_DE:
-      'Der Webserver liefert keine Dateien mehr aus, die die installierte Version verraten, etwa das Änderungsprotokoll. Wenn deine Buchungsseite öffentlich im Internet steht, schalte in Admin unter **Settings** → **Booking Settings** die Option **Require CAPTCHA** ein, damit Skripte keine falschen Buchungen anlegen.',
+      'Neue Aktion **Jitsi-Server festlegen**: Sie gibt jedem neuen Termin einen Videoanruf-Link auf Jitsi auf diesem Server oder einem beliebigen anderen Jitsi-Server. Sobald du sie ausführst, steuert sie den Jitsi-Schalter unter **Integrations** in Admin.',
     pl_PL:
-      'Serwer WWW nie udostępnia już plików ujawniających zainstalowaną wersję, takich jak lista zmian. Jeśli Twoja strona rezerwacji jest dostępna w internecie, włącz w Admin opcję **Require CAPTCHA** w **Settings** → **Booking Settings**, aby skrypty nie tworzyły fałszywych rezerwacji.',
+      'Dodaje akcję **Ustaw serwer Jitsi**, która dodaje do każdej nowej wizyty link do rozmowy wideo na Jitsi na tym serwerze lub na dowolnym innym serwerze Jitsi. Po jej uruchomieniu steruje ona przełącznikiem Jitsi w sekcji **Integrations** w Admin.',
     fr_FR:
-      'Le serveur web ne sert plus les fichiers qui révèlent la version installée, comme le journal des modifications. Si votre page de réservation est accessible sur Internet, activez **Require CAPTCHA** sous **Settings** → **Booking Settings** dans Admin pour empêcher les scripts de créer de fausses réservations.',
+      'Ajoute l’action **Définir le serveur Jitsi**, qui donne à chaque nouveau rendez-vous un lien d’appel vidéo sur Jitsi sur ce serveur ou tout autre serveur Jitsi. Une fois exécutée, elle contrôle l’interrupteur Jitsi sous **Integrations** dans Admin.',
   },
   migrations: {
     up: async ({ effects }) => {},

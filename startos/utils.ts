@@ -1,4 +1,8 @@
 import { T } from '@start9labs/start-sdk'
+import {
+  uiHostId as jitsiHostId,
+  uiInterfaceId as jitsiInterfaceId,
+} from 'jitsi-startos/startos/utils'
 import { sdk } from './sdk'
 
 export const uiPort = 80
@@ -56,6 +60,56 @@ $config['crlf'] = "\\r\\n";
 $config['newline'] = "\\r\\n";
 `
 }
+
+const maxPhpHostnameLength = 253
+const dnsLabel = '[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?'
+const dnsHostname = `${dnsLabel}(?:\\.${dnsLabel})*`
+const ipv6Hostname = '\\[[0-9A-Fa-f:.]+\\]'
+const jitsiScheme = 'https?://'
+const jitsiPortPattern =
+  '[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]'
+const jitsiUrlSuffix = `(?::(?:${jitsiPortPattern}))?(?:/[A-Za-z0-9._~\\-]+)*/?`
+
+export const maxExternalJitsiUrlLength = 200
+export const externalJitsiUrlPattern = `^(?=.{1,${maxExternalJitsiUrlLength}}$)${jitsiScheme}${dnsHostname}${jitsiUrlSuffix}$`
+const localJitsiUrlPattern = new RegExp(
+  `^${jitsiScheme}(?:${dnsHostname}|${ipv6Hostname})${jitsiUrlSuffix}$`,
+)
+
+/** Enabled Jitsi addresses that can produce a valid appointment link. */
+export const localJitsiUrls = (effects: T.Effects) =>
+  sdk.host.get(effects, { packageId: 'jitsi', hostId: jitsiHostId }, (host) => {
+    const binding = Object.values(host?.bindings ?? {}).find(
+      ({ interfaces }) => jitsiInterfaceId in interfaces,
+    )
+    const address = binding?.interfaces[jitsiInterfaceId]?.addressInfo.nonLocal
+    if (!address) return []
+    return address
+      .format('hostname-info')
+      .filter((h) => h.hostname.length <= maxPhpHostnameLength)
+      .sort(
+        (a, b) =>
+          Number(b.metadata.kind === 'public-domain') -
+            Number(a.metadata.kind === 'public-domain') ||
+          Number(b.ssl) - Number(a.ssl),
+      )
+      .map(address.toUrl)
+      .filter((url) => localJitsiUrlPattern.test(url) && URL.canParse(url))
+  })
+
+// Upstream hardcodes https://meet.jit.si/ in this class.
+export const jitsiClientPhp = (
+  url: string,
+) => `<?php defined('BASEPATH') or exit('No direct script access allowed');
+
+class Jitsi_client
+{
+    public function generate_link(): string
+    {
+        return ${php(url.replace(/\/+$/, '') + '/')} . bin2hex(random_bytes(8));
+    }
+}
+`
 
 export const phpIni = `xdebug.mode = off
 `
@@ -152,4 +206,17 @@ $stmt->execute();
 if ($stmt->affected_rows !== 1) { fwrite(STDERR, "Admin password not updated\\n"); exit(1); }
 file_put_contents($marker, $digest);
 echo "Applied the StartOS admin password\\n";
+`
+
+/** Empty JITSI_ENABLED, before Set Jitsi Server has run, leaves the app's own switch alone. */
+export const applyJitsiEnabledPhp = `
+$enabled = getenv('JITSI_ENABLED');
+if ($enabled === false || $enabled === '') exit(0);
+$db = new mysqli('127.0.0.1', 'root', getenv('DB_PASSWORD'), '${DB_NAME}');
+$exists = $db->query("SELECT 1 FROM ea_settings WHERE name = 'jitsi_enabled'")->num_rows > 0;
+$stmt = $db->prepare($exists
+    ? "UPDATE ea_settings SET value = ?, update_datetime = NOW() WHERE name = 'jitsi_enabled'"
+    : "INSERT INTO ea_settings (name, value, create_datetime, update_datetime) VALUES ('jitsi_enabled', ?, NOW(), NOW())");
+$stmt->bind_param('s', $enabled);
+$stmt->execute();
 `

@@ -39,7 +39,7 @@ The package runs upstream's own image unmodified next to the official MySQL imag
 | `mysql`      | `mysql`                           | MySQL, bound to `127.0.0.1`, X Protocol off                                                         |
 | `app`        | `alextselegidis/easyappointments` | Apache + PHP (as root, dropping to `www-data`); the oneshots and the scheduler loop (as `www-data`) |
 
-Inside `app`, before Apache starts, three oneshots run in order on every start: `chown` (creates the `storage/` subdirectories and gives them to `www-data`), `migrate` (`php index.php console migrate`, upstream's schema upgrade), and `admin-password` (see [Installation and First-Run Flow](#installation-and-first-run-flow)).
+Inside `app`, before Apache starts, four oneshots run on every start: `chown` (creates the `storage/` subdirectories and gives them to `www-data`), `migrate` (`php index.php console migrate`, upstream's schema upgrade), `admin-password` (see [Installation and First-Run Flow](#installation-and-first-run-flow)), and `jitsi-enabled` (see **Set Jitsi Server** under [Actions](#actions)).
 
 The `scheduler` daemon runs `php index.php console sync` (Google Calendar and CalDAV, for every provider that has sync turned on) every 15 minutes, and `php index.php console cleanup` (customer data retention, a no-op unless set in **Settings**) once a day. Its output goes to the service log.
 
@@ -67,23 +67,25 @@ The package keeps one file model and generates the files below into the `app` co
 - `adminPassword`: written by **Set Admin Password**.
 - `primaryUrl`: written by **Set Primary URL**.
 - `smtp`: written by **Configure SMTP**.
+- `jitsi`: written by **Set Jitsi Server**: `server` (`off`, `local` or `external`) and `url` (empty when off). Absent until the action is run.
 
 Generated on every start:
 
-| File                                         | From                                                                                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/var/www/html/config.php`                   | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
-| `/var/www/html/application/config/email.php` | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
-| `/usr/local/etc/php/conf.d/zz-startos.ini`   | `xdebug.mode = off`                                                                                                                                   |
-| `/etc/apache2/conf-enabled/zz-startos.conf`  | `ServerName` and the public URL allowlist                                                                                                             |
+| File                                                   | From                                                                                                                                                  |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/var/www/html/config.php`                             | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
+| `/var/www/html/application/config/email.php`           | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
+| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsi.url`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone while `jitsi` is absent or off                             |
+| `/usr/local/etc/php/conf.d/zz-startos.ini`             | `xdebug.mode = off`                                                                                                                                   |
+| `/etc/apache2/conf-enabled/zz-startos.conf`            | `ServerName` and the public URL allowlist                                                                                                             |
 
-`BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL or SMTP restarts the service.
+`BASE_URL` is used only for links in outgoing email (`trusted_site_url`). Pages are served at whatever address the browser used. Changing the primary URL, SMTP or the Jitsi server restarts the service.
 
 Apache gets `PROXY_IPS` from the environment, set to the StartOS bridge subnet. That makes Easy!Appointments read the client address from `X-Forwarded-For`, so its per-IP rate limit and login lockout apply to each visitor rather than to the proxy. Every other setting (company, working plans, booking rules, integrations, LDAP, webhooks, API) lives in the database and is set in the web UI.
 
 ## Dependencies
 
-None.
+- **Jitsi Meet** (`jitsi`), optional: hosts the video calls linked from appointments. It is a dependency only while **Set Jitsi Server** is set to Jitsi on this server, and should then be running. No health check is required and no volume is mounted. Easy!Appointments never connects to it; it only puts its address in links, so bookings work while Jitsi is down but the calls do not.
 
 ## Network Access and Interfaces
 
@@ -111,27 +113,29 @@ The upstream web installer is never reachable, because the package installs the 
 
 ## Actions
 
-Three actions, each safe to repeat, none taking more than a restart.
+Four actions, each safe to repeat, none taking more than a restart.
 
 - **Set Admin Password** — mints a new 24-character password, stores it, and returns it with the username `administrator`. When the service is running, it restarts so the `admin-password` oneshot applies the password. When stopped, the password applies at the next start. It targets the lowest-id admin account even if that account was renamed in the UI, so the username it shows is wrong after a rename.
 - **Set Primary URL** — chooses the address put into emailed links (confirmations, reschedule and cancel links, password resets). Rewrites `config.php` and restarts. Run it when customers receive links they cannot open.
 - **Configure SMTP** — off, StartOS system SMTP, or a custom server. Rewrites `email.php` and restarts. With SMTP off, bookings still succeed, but no notification is sent (the log shows `/usr/sbin/sendmail: not found`).
+- **Set Jitsi Server** — turns video call links on or off and chooses the server that hosts them: **Off**, **Jitsi on this server**, with a choice of its addresses (offered only while Jitsi Meet is installed and has one), or an **External Jitsi server** by URL. A URL that would produce an invalid meeting link is rejected, because the app would then refuse the booking. Saving restarts the service if running, even when the choice is unchanged. The `jitsi-enabled` oneshot sets the app's own switch (**Integrations** → **Jitsi** in Admin, the `jitsi_enabled` setting) to match on every start, so a change made in Admin lasts only until the next start. Until the action is run, that switch is left alone (off by default) and links use upstream's `https://meet.jit.si/`. While links are on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. Changing the server does not rewrite stored links; a customer reschedule generates a fresh one.
 
 ## Tasks
 
-Two tasks. Only the first blocks startup.
+Three tasks. Only the first blocks startup.
 
-| Task                       | Severity  | Raised when                                                                          | Cleared by                                                          |
-| -------------------------- | --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Run **Set Admin Password** | critical  | `store.json` has no `adminPassword` (a fresh install)                                | Running the action. It does not return                              |
-| Run **Set Primary URL**    | important | No primary URL is chosen, or the chosen one is no longer an address of the interface | Choosing an address that exists; returns if that address is removed |
+| Task                       | Severity  | Raised when                                                                                                                                         | Cleared by                                                          |
+| -------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Run **Set Admin Password** | critical  | `store.json` has no `adminPassword` (a fresh install)                                                                                               | Running the action. It does not return                              |
+| Run **Set Primary URL**    | important | No primary URL is chosen, or the chosen one is no longer an address of the interface                                                                | Choosing an address that exists; returns if that address is removed |
+| Run **Set Jitsi Server**   | important | Jitsi on this server is chosen, and Jitsi no longer has the stored address (removed, or Jitsi uninstalled). Links keep using that address meanwhile | Choosing another address or server, or the address coming back      |
 
 ## Health Checks
 
 Only the web interface is shown. MySQL and the scheduler have internal checks only.
 
-- **Web Interface** — `GET http://127.0.0.1/index.php/login` returns 2xx. It stays pending while MySQL starts and the three oneshots run, usually under 15 seconds. A failure after that is almost always one of three things:
-  - a oneshot that exited non-zero: `migrate` (a schema error) or `admin-password` (`No admin account found` means there is no admin-role user left in the database);
+- **Web Interface** — `GET http://127.0.0.1/index.php/login` returns 2xx. It stays pending while MySQL starts and the four oneshots run, usually under 15 seconds. A failure after that is almost always one of three things:
+  - a oneshot that exited non-zero: `migrate` (a schema error) or `admin-password` (`No admin account found` means there is no admin-role user left in the database), or `jitsi-enabled` (a MySQL error);
   - MySQL refusing the `root` login over TCP;
   - a PHP error. Look in the service log, and in `storage/logs/log-<date>.php` inside the `app` subcontainer.
 
@@ -169,7 +173,8 @@ startos_managed_env_vars:
   - PROXY_IPS
   - MYSQL_ROOT_PASSWORD
   - MYSQL_DATABASE
-dependencies: none
+dependencies:
+  - jitsi (optional)
 interfaces:
   booking: { type: ui, port: 80 }
   admin: { type: ui, port: 80 }
@@ -177,9 +182,11 @@ actions:
   - set-admin-password
   - set-primary-url
   - manage-smtp
+  - set-jitsi-server
 tasks:
   - { action: set-admin-password, severity: critical }
   - { action: set-primary-url, severity: important }
+  - { action: set-jitsi-server, severity: important }
 health_checks:
   - apache
 ```

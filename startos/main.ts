@@ -8,9 +8,11 @@ import {
   PROXY_IPS,
   appSubcontainer,
   applyAdminPasswordPhp,
+  applyJitsiEnabledPhp,
   chownStorage,
   configPhp,
   emailPhp,
+  jitsiClientPhp,
   mysqlDaemon,
   mysqlSubcontainer,
   uiPort,
@@ -21,7 +23,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const store = await storeJson.read().const(effects)
   if (!store) throw new Error(i18n('store.json not found'))
-  const { dbPassword, adminPassword, smtp } = store
+  const { dbPassword, adminPassword, smtp, jitsi } = store
 
   const url =
     (await primaryUrl.bestUsable(effects).const()) ?? `http://localhost`
@@ -48,6 +50,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
     config: configPhp(url, dbPassword),
     email: emailPhp(smtpCredentials),
   })
+  if (jitsi?.url) {
+    await appSub.writeFile(
+      `${APP_DIR}/application/libraries/Jitsi_client.php`,
+      jitsiClientPhp(jitsi.url),
+    )
+  }
   const console_ = (command: string): [string, ...string[]] => [
     'sh',
     '-c',
@@ -78,6 +86,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['migrate'],
     })
+    .addOneshot('jitsi-enabled', {
+      subcontainer: appSub,
+      exec: {
+        command: ['php', '-r', applyJitsiEnabledPhp],
+        env: {
+          DB_PASSWORD: dbPassword,
+          JITSI_ENABLED: jitsi ? (jitsi.server === 'off' ? '0' : '1') : '',
+        },
+        user: 'www-data',
+      },
+      requires: ['migrate'],
+    })
     .addDaemon('apache', {
       subcontainer: appSub,
       exec: {
@@ -99,7 +119,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           ),
       },
-      requires: ['admin-password'],
+      requires: ['admin-password', 'jitsi-enabled'],
     })
     .addDaemon('scheduler', {
       subcontainer: appSub,

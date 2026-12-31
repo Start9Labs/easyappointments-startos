@@ -9,6 +9,7 @@ import { primaryUrl } from '../primaryUrl'
 import { seedFiles } from './seedFiles'
 import { installApp } from './installApp'
 import { watchAdminPassword } from './watchAdminPassword'
+import { watchJitsiAddress } from './watchJitsiAddress'
 
 export const init = sdk.setupInit(
   restoreInit,
@@ -23,6 +24,7 @@ export const init = sdk.setupInit(
     ),
   }),
   watchAdminPassword,
+  watchJitsiAddress,
   dependencies,
 )
 
