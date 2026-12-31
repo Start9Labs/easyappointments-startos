@@ -2,7 +2,9 @@ import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 
-// Easy!Appointments refuses a booking whose meeting link fails PHP's FILTER_VALIDATE_URL.
+// PHP limits the full hostname to 253 characters.
+const maxJitsiUrlLength = 200
+const invalidJitsiUrl = 'Must be a web address such as https://meet.example.com'
 const label = '[A-Za-z0-9]([A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?'
 const port =
   '([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])'
@@ -31,13 +33,11 @@ export const setJitsiServer = sdk.Action.withInput(
       default: null,
       placeholder: 'https://meet.example.com',
       inputmode: 'url',
-      maxLength: 200,
+      maxLength: maxJitsiUrlLength,
       patterns: [
         {
-          regex: `^https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
-          description: i18n(
-            'Must be a web address such as https://meet.example.com',
-          ),
+          regex: `^(?=.{1,${maxJitsiUrlLength}}$)https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
+          description: i18n(invalidJitsiUrl),
         },
       ],
     }),
@@ -47,6 +47,11 @@ export const setJitsiServer = sdk.Action.withInput(
     jitsiUrl: (await storeJson.read((s) => s.jitsiUrl).once()) || null,
   }),
 
-  async ({ effects, input }) =>
-    storeJson.merge(effects, { jitsiUrl: input.jitsiUrl ?? '' }),
+  async ({ effects, input }) => {
+    const jitsiUrl = input.jitsiUrl ?? ''
+    if (jitsiUrl && !URL.canParse(jitsiUrl)) {
+      throw new Error(i18n(invalidJitsiUrl))
+    }
+    return storeJson.merge(effects, { jitsiUrl })
+  },
 )
