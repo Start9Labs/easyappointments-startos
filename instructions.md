@@ -28,16 +28,19 @@
 - **Set Admin Password** — generates a new password for the administrator account and shows it once. Run it again whenever you need to reset that password, such as when it has been lost. If the service is running, it restarts to apply the password.
 - **Set Primary URL** — changes the address used in emailed links.
 - **Configure SMTP** — sets the mail server: off, your StartOS server's SMTP settings, or a provider of your own.
-- **Set Jitsi Server** — sets which Jitsi server hosts the video call links created for appointments.
+- **Set Jitsi Server** — turns video call links for appointments on or off, and sets which Jitsi server hosts them.
 
 ### Video call links
 
 Easy!Appointments can give every new appointment its own Jitsi video call link and include it in the confirmation email and calendar invite.
 
-1. Run **Set Jitsi Server** and choose where calls are hosted. If you skip this, links use the public server at `meet.jit.si`.
-   - **Jitsi on this server** — install Jitsi Meet first, then choose the address your customers will open. For calls outside your network, follow Jitsi Meet's instructions for publishing its Web UI and media interfaces.
-   - **External Jitsi server** — enter its address, starting with `https://` or `http://`. Use `https://meet.jit.si` to switch back to the public server.
-2. In **Admin**, open **Settings** → **Integrations** → **Jitsi**, turn it on and save.
+Run **Set Jitsi Server** and choose where calls are hosted:
+
+- **Off** — no links are created.
+- **Jitsi on this server** — install Jitsi Meet first, then choose the address your customers will open. For calls outside your network, follow Jitsi Meet's instructions for publishing its Web UI and media interfaces.
+- **External Jitsi server** — enter its address, starting with `https://` or `http://`, such as the public server at `https://meet.jit.si`.
+
+Use this action rather than the Jitsi switch under **Settings** → **Integrations** in Admin: once you have run it, that switch is reset to match at every start.
 
 Changing the server does not update links you already sent. If a customer reschedules from the Booking Page while Jitsi is on, their appointment gets a fresh link. To add a link yourself, edit the appointment in the calendar and fill in **Meeting Link**.
 

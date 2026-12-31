@@ -207,3 +207,16 @@ if ($stmt->affected_rows !== 1) { fwrite(STDERR, "Admin password not updated\\n"
 file_put_contents($marker, $digest);
 echo "Applied the StartOS admin password\\n";
 `
+
+/** Empty JITSI_ENABLED, before Set Jitsi Server has run, leaves the app's own switch alone. */
+export const applyJitsiEnabledPhp = `
+$enabled = getenv('JITSI_ENABLED');
+if ($enabled === false || $enabled === '') exit(0);
+$db = new mysqli('127.0.0.1', 'root', getenv('DB_PASSWORD'), '${DB_NAME}');
+$exists = $db->query("SELECT 1 FROM ea_settings WHERE name = 'jitsi_enabled'")->num_rows > 0;
+$stmt = $db->prepare($exists
+    ? "UPDATE ea_settings SET value = ?, update_datetime = NOW() WHERE name = 'jitsi_enabled'"
+    : "INSERT INTO ea_settings (name, value, create_datetime, update_datetime) VALUES ('jitsi_enabled', ?, NOW(), NOW())");
+$stmt->bind_param('s', $enabled);
+$stmt->execute();
+`

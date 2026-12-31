@@ -7,7 +7,10 @@ const shape = z.looseObject({
   primaryUrl: z.string().catch(''),
   smtp: smtpShape,
   jitsi: z
-    .looseObject({ server: z.enum(['local', 'external']), url: z.string() })
+    .looseObject({
+      server: z.enum(['off', 'local', 'external']),
+      url: z.string(),
+    })
     .optional()
     .catch(undefined),
 })

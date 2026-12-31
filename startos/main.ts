@@ -8,6 +8,7 @@ import {
   PROXY_IPS,
   appSubcontainer,
   applyAdminPasswordPhp,
+  applyJitsiEnabledPhp,
   chownStorage,
   configPhp,
   emailPhp,
@@ -49,7 +50,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     config: configPhp(url, dbPassword),
     email: emailPhp(smtpCredentials),
   })
-  if (jitsi) {
+  if (jitsi?.url) {
     await appSub.writeFile(
       `${APP_DIR}/application/libraries/Jitsi_client.php`,
       jitsiClientPhp(jitsi.url),
@@ -85,6 +86,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['migrate'],
     })
+    .addOneshot('jitsi-enabled', {
+      subcontainer: appSub,
+      exec: {
+        command: ['php', '-r', applyJitsiEnabledPhp],
+        env: {
+          DB_PASSWORD: dbPassword,
+          JITSI_ENABLED: jitsi ? (jitsi.server === 'off' ? '0' : '1') : '',
+        },
+        user: 'www-data',
+      },
+      requires: ['migrate'],
+    })
     .addDaemon('apache', {
       subcontainer: appSub,
       exec: {
@@ -106,7 +119,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           ),
       },
-      requires: ['admin-password'],
+      requires: ['admin-password', 'jitsi-enabled'],
     })
     .addDaemon('scheduler', {
       subcontainer: appSub,

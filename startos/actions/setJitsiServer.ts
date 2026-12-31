@@ -16,7 +16,7 @@ export const setJitsiServer = sdk.Action.withInput(
   async ({ effects }) => ({
     name: i18n('Set Jitsi Server'),
     description: i18n(
-      'Choose the Jitsi server that hosts the video call links Easy!Appointments creates for new appointments. Links are created only while Jitsi is enabled under Integrations in Admin.',
+      'Give every new appointment its own Jitsi video call link, and choose the Jitsi server that hosts the calls. This replaces the Jitsi switch under Integrations in Admin.',
     ),
     warning: null,
     allowedStatuses: 'any',
@@ -35,6 +35,7 @@ export const setJitsiServer = sdk.Action.withInput(
         default: urls.length ? 'local' : 'external',
         disabled: urls.length ? false : ['local'],
         variants: Variants.of({
+          off: { name: i18n('Off'), spec: InputSpec.of({}) },
           local: {
             name: i18n('Jitsi on this server'),
             spec: InputSpec.of({
@@ -77,12 +78,20 @@ export const setJitsiServer = sdk.Action.withInput(
 
   async ({ effects }) => {
     const jitsi = await storeJson.read((s) => s.jitsi).once()
-    return jitsi
-      ? { jitsi: { selection: jitsi.server, value: { url: jitsi.url } } }
-      : null
+    if (!jitsi) return null
+    return {
+      jitsi:
+        jitsi.server === 'off'
+          ? { selection: jitsi.server, value: {} }
+          : { selection: jitsi.server, value: { url: jitsi.url } },
+    }
   },
 
   async ({ effects, input }) => {
+    if (input.jitsi.selection === 'off') {
+      await storeJson.merge(effects, { jitsi: { server: 'off', url: '' } })
+      return
+    }
     const { selection: server, value } = input.jitsi
     const { url } = value
     if (server === 'local') {

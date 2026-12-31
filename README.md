@@ -39,7 +39,7 @@ The package runs upstream's own image unmodified next to the official MySQL imag
 | `mysql`      | `mysql`                           | MySQL, bound to `127.0.0.1`, X Protocol off                                                         |
 | `app`        | `alextselegidis/easyappointments` | Apache + PHP (as root, dropping to `www-data`); the oneshots and the scheduler loop (as `www-data`) |
 
-Inside `app`, before Apache starts, three oneshots run in order on every start: `chown` (creates the `storage/` subdirectories and gives them to `www-data`), `migrate` (`php index.php console migrate`, upstream's schema upgrade), and `admin-password` (see [Installation and First-Run Flow](#installation-and-first-run-flow)).
+Inside `app`, before Apache starts, four oneshots run on every start: `chown` (creates the `storage/` subdirectories and gives them to `www-data`), `migrate` (`php index.php console migrate`, upstream's schema upgrade), `admin-password` (see [Installation and First-Run Flow](#installation-and-first-run-flow)), and `jitsi-enabled` (see **Set Jitsi Server** under [Actions](#actions)).
 
 The `scheduler` daemon runs `php index.php console sync` (Google Calendar and CalDAV, for every provider that has sync turned on) every 15 minutes, and `php index.php console cleanup` (customer data retention, a no-op unless set in **Settings**) once a day. Its output goes to the service log.
 
@@ -67,7 +67,7 @@ The package keeps one file model and generates the files below into the `app` co
 - `adminPassword`: written by **Set Admin Password**.
 - `primaryUrl`: written by **Set Primary URL**.
 - `smtp`: written by **Configure SMTP**.
-- `jitsi`: written by **Set Jitsi Server**: `server` (`local` or `external`) and `url`. Absent until the action is run, which leaves upstream's default, `https://meet.jit.si/`.
+- `jitsi`: written by **Set Jitsi Server**: `server` (`off`, `local` or `external`) and `url` (empty when off). Absent until the action is run.
 
 Generated on every start:
 
@@ -75,7 +75,7 @@ Generated on every start:
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/var/www/html/config.php`                             | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
 | `/var/www/html/application/config/email.php`           | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
-| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsi.url`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone while `jitsi` is absent                                    |
+| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsi.url`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone while `jitsi` is absent or off                             |
 | `/usr/local/etc/php/conf.d/zz-startos.ini`             | `xdebug.mode = off`                                                                                                                                   |
 | `/etc/apache2/conf-enabled/zz-startos.conf`            | `ServerName` and the public URL allowlist                                                                                                             |
 
@@ -118,7 +118,7 @@ Four actions, each safe to repeat, none taking more than a restart.
 - **Set Admin Password** — mints a new 24-character password, stores it, and returns it with the username `administrator`. When the service is running, it restarts so the `admin-password` oneshot applies the password. When stopped, the password applies at the next start. It targets the lowest-id admin account even if that account was renamed in the UI, so the username it shows is wrong after a rename.
 - **Set Primary URL** — chooses the address put into emailed links (confirmations, reschedule and cancel links, password resets). Rewrites `config.php` and restarts. Run it when customers receive links they cannot open.
 - **Configure SMTP** — off, StartOS system SMTP, or a custom server. Rewrites `email.php` and restarts. With SMTP off, bookings still succeed, but no notification is sent (the log shows `/usr/sbin/sendmail: not found`).
-- **Set Jitsi Server** — chooses the server that hosts generated video call links: **Jitsi on this server**, with a choice of its addresses (offered only while Jitsi Meet is installed and has one), or an **External Jitsi server** by URL. Until it is run, links use upstream's `https://meet.jit.si/`. A URL that would produce an invalid meeting link is rejected, because the app would then refuse the booking. Restarts. It does not turn links on: that is **Integrations** → **Jitsi** in Admin (the `jitsi_enabled` setting), off by default. While it is on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. Changing the server does not rewrite stored links; a customer reschedule generates a fresh one.
+- **Set Jitsi Server** — turns video call links on or off and chooses the server that hosts them: **Off**, **Jitsi on this server**, with a choice of its addresses (offered only while Jitsi Meet is installed and has one), or an **External Jitsi server** by URL. A URL that would produce an invalid meeting link is rejected, because the app would then refuse the booking. Restarts, and the `jitsi-enabled` oneshot then sets the app's own switch (**Integrations** → **Jitsi** in Admin, the `jitsi_enabled` setting) to match on every start, so a change made in Admin lasts only until the next start. Until the action is run, that switch is left alone (off by default) and links use upstream's `https://meet.jit.si/`. While links are on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. Changing the server does not rewrite stored links; a customer reschedule generates a fresh one.
 
 ## Tasks
 
@@ -134,8 +134,8 @@ Three tasks. Only the first blocks startup.
 
 Only the web interface is shown. MySQL and the scheduler have internal checks only.
 
-- **Web Interface** — `GET http://127.0.0.1/index.php/login` returns 2xx. It stays pending while MySQL starts and the three oneshots run, usually under 15 seconds. A failure after that is almost always one of three things:
-  - a oneshot that exited non-zero: `migrate` (a schema error) or `admin-password` (`No admin account found` means there is no admin-role user left in the database);
+- **Web Interface** — `GET http://127.0.0.1/index.php/login` returns 2xx. It stays pending while MySQL starts and the four oneshots run, usually under 15 seconds. A failure after that is almost always one of three things:
+  - a oneshot that exited non-zero: `migrate` (a schema error) or `admin-password` (`No admin account found` means there is no admin-role user left in the database), or `jitsi-enabled` (a MySQL error);
   - MySQL refusing the `root` login over TCP;
   - a PHP error. Look in the service log, and in `storage/logs/log-<date>.php` inside the `app` subcontainer.
 
