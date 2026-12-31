@@ -17,6 +17,9 @@ export const watchJitsiAddress = sdk.setupOnInit(async (effects) => {
   }
   await sdk.action.createOwnTask(effects, setJitsiServer, 'important', {
     replayId,
+    // Only the watcher clears the task automatically.
+    when: { condition: 'input-not-matches', once: false },
+    input: { kind: 'partial', accept: [], set: {} },
     reason: i18n(
       'Jitsi no longer has the address used in video call links. Choose another.',
     ),
