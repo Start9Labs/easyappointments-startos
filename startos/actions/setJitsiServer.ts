@@ -2,6 +2,11 @@ import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 
+// Easy!Appointments refuses a booking whose meeting link fails PHP's FILTER_VALIDATE_URL.
+const label = '[A-Za-z0-9]([A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?'
+const port =
+  '([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])'
+
 export const setJitsiServer = sdk.Action.withInput(
   'set-jitsi-server',
 
@@ -26,10 +31,10 @@ export const setJitsiServer = sdk.Action.withInput(
       default: null,
       placeholder: 'https://meet.example.com',
       inputmode: 'url',
+      maxLength: 200,
       patterns: [
         {
-          regex:
-            '^https?://[A-Za-z0-9.\\-]+(:[0-9]+)?(/[A-Za-z0-9._~\\-]+)*/?$',
+          regex: `^https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
           description: i18n(
             'Must be a web address such as https://meet.example.com',
           ),
