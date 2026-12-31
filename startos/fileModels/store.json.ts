@@ -6,7 +6,10 @@ const shape = z.looseObject({
   adminPassword: z.string().optional().catch(undefined),
   primaryUrl: z.string().catch(''),
   smtp: smtpShape,
-  jitsiUrl: z.string().catch(''),
+  jitsi: z
+    .looseObject({ server: z.enum(['local', 'external']), url: z.string() })
+    .optional()
+    .catch(undefined),
 })
 
 export const storeJson = FileHelper.json(

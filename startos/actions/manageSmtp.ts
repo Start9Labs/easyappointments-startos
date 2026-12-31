@@ -23,5 +23,6 @@ export const manageSmtp = sdk.Action.withInput(
     smtp: smtpPrefill(await storeJson.read((s) => s.smtp).once()),
   }),
 
-  async ({ effects, input }) => storeJson.merge(effects, { smtp: input.smtp }),
+  async ({ effects, input }) =>
+    storeJson.update(effects, (s) => s && { ...s, smtp: input.smtp }),
 )

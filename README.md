@@ -67,7 +67,7 @@ The package keeps one file model and generates the files below into the `app` co
 - `adminPassword`: written by **Set Admin Password**.
 - `primaryUrl`: written by **Set Primary URL**.
 - `smtp`: written by **Configure SMTP**.
-- `jitsiUrl`: written by **Set Jitsi Server**. Empty means upstream's default, `https://meet.jit.si/`.
+- `jitsi`: written by **Set Jitsi Server**: `server` (`local` or `external`) and `url`. Absent until the action is run, which leaves upstream's default, `https://meet.jit.si/`.
 
 Generated on every start:
 
@@ -75,7 +75,7 @@ Generated on every start:
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/var/www/html/config.php`                             | `BASE_URL` (the primary URL, or the best available address when none is chosen), the database credentials, `LANGUAGE = english`, `DEBUG_MODE = false` |
 | `/var/www/html/application/config/email.php`           | `smtp`. When it is disabled, the protocol is PHP `mail`, which fails because the image has no sendmail                                                |
-| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsiUrl`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone when `jitsiUrl` is empty                                    |
+| `/var/www/html/application/libraries/Jitsi_client.php` | `jitsi.url`. Replaces upstream's class, which hardcodes `https://meet.jit.si/`; left alone while `jitsi` is absent                                    |
 | `/usr/local/etc/php/conf.d/zz-startos.ini`             | `xdebug.mode = off`                                                                                                                                   |
 | `/etc/apache2/conf-enabled/zz-startos.conf`            | `ServerName` and the public URL allowlist                                                                                                             |
 
@@ -85,7 +85,7 @@ Apache gets `PROXY_IPS` from the environment, set to the StartOS bridge subnet. 
 
 ## Dependencies
 
-None.
+- **Jitsi Meet** (`jitsi`), optional: hosts the video calls linked from appointments. It is a dependency only while **Set Jitsi Server** is set to Jitsi on this server, and should then be running. No health check is required and no volume is mounted. Easy!Appointments never connects to it; it only puts its address in links, so bookings work while Jitsi is down but the calls do not.
 
 ## Network Access and Interfaces
 
@@ -118,16 +118,17 @@ Four actions, each safe to repeat, none taking more than a restart.
 - **Set Admin Password** — mints a new 24-character password, stores it, and returns it with the username `administrator`. When the service is running, it restarts so the `admin-password` oneshot applies the password. When stopped, the password applies at the next start. It targets the lowest-id admin account even if that account was renamed in the UI, so the username it shows is wrong after a rename.
 - **Set Primary URL** — chooses the address put into emailed links (confirmations, reschedule and cancel links, password resets). Rewrites `config.php` and restarts. Run it when customers receive links they cannot open.
 - **Configure SMTP** — off, StartOS system SMTP, or a custom server. Rewrites `email.php` and restarts. With SMTP off, bookings still succeed, but no notification is sent (the log shows `/usr/sbin/sendmail: not found`).
-- **Set Jitsi Server** — sets the server that hosts generated video call links, or upstream's `https://meet.jit.si/` when left empty. Restarts. It does not turn links on: that is **Integrations** → **Jitsi** in Admin (the `jitsi_enabled` setting), off by default. While it is on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. Changing the server does not rewrite stored links; a customer reschedule generates a fresh one.
+- **Set Jitsi Server** — chooses the server that hosts generated video call links: **Jitsi on this server**, with a choice of its addresses (offered only while Jitsi Meet is installed and has one), or an **External Jitsi server** by URL. Until it is run, links use upstream's `https://meet.jit.si/`. A URL that would produce an invalid meeting link is rejected, because the app would then refuse the booking. Restarts. It does not turn links on: that is **Integrations** → **Jitsi** in Admin (the `jitsi_enabled` setting), off by default. While it is on, each booking gets a random room as its meeting link, included in the emails and the calendar invite. Changing the server does not rewrite stored links; a customer reschedule generates a fresh one.
 
 ## Tasks
 
-Two tasks. Only the first blocks startup.
+Three tasks. Only the first blocks startup.
 
-| Task                       | Severity  | Raised when                                                                          | Cleared by                                                          |
-| -------------------------- | --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Run **Set Admin Password** | critical  | `store.json` has no `adminPassword` (a fresh install)                                | Running the action. It does not return                              |
-| Run **Set Primary URL**    | important | No primary URL is chosen, or the chosen one is no longer an address of the interface | Choosing an address that exists; returns if that address is removed |
+| Task                       | Severity  | Raised when                                                                                                                                         | Cleared by                                                          |
+| -------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Run **Set Admin Password** | critical  | `store.json` has no `adminPassword` (a fresh install)                                                                                               | Running the action. It does not return                              |
+| Run **Set Primary URL**    | important | No primary URL is chosen, or the chosen one is no longer an address of the interface                                                                | Choosing an address that exists; returns if that address is removed |
+| Run **Set Jitsi Server**   | important | Jitsi on this server is chosen, and Jitsi no longer has the stored address (removed, or Jitsi uninstalled). Links keep using that address meanwhile | Choosing another address or server, or the address coming back      |
 
 ## Health Checks
 
@@ -172,7 +173,8 @@ startos_managed_env_vars:
   - PROXY_IPS
   - MYSQL_ROOT_PASSWORD
   - MYSQL_DATABASE
-dependencies: none
+dependencies:
+  - jitsi (optional)
 interfaces:
   booking: { type: ui, port: 80 }
   admin: { type: ui, port: 80 }
@@ -184,6 +186,7 @@ actions:
 tasks:
   - { action: set-admin-password, severity: critical }
   - { action: set-primary-url, severity: important }
+  - { action: set-jitsi-server, severity: important }
 health_checks:
   - apache
 ```

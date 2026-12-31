@@ -34,7 +34,9 @@
 
 Easy!Appointments can give every new appointment its own Jitsi video call link and include it in the confirmation email and calendar invite.
 
-1. To host calls on your own Jitsi server, run **Set Jitsi Server** and enter the address your customers use. Use `https://` or `http://` with a hostname or IPv4 address. Leave the field empty to use `meet.jit.si`.
+1. Run **Set Jitsi Server** and choose where calls are hosted. If you skip this, links use the public server at `meet.jit.si`.
+   - **Jitsi on this server** — install Jitsi Meet on this server first, then choose the address your customers will open. Customers outside your network need a public domain, which you add to Jitsi's Web UI.
+   - **External Jitsi server** — enter its address, starting with `https://` or `http://`.
 2. In **Admin**, open **Settings** → **Integrations** → **Jitsi**, turn it on and save.
 
 Changing the server does not update links you already sent. If a customer reschedules from the Booking Page while Jitsi is on, their appointment gets a fresh link. To add a link yourself, edit the appointment in the calendar and fill in **Meeting Link**.

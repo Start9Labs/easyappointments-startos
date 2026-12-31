@@ -1,7 +1,8 @@
 {
   "name": "easyappointments-startos",
   "dependencies": {
-    "@start9labs/start-sdk": "5.0.1"
+    "@start9labs/start-sdk": "5.0.1",
+    "jitsi-startos": "github:Start9Labs/jitsi-startos#next"
   },
   "overrides": {
     "@start9labs/start-sdk": "$@start9labs/start-sdk"

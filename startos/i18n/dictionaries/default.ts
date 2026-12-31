@@ -42,8 +42,20 @@ const dict = {
   'Set Jitsi Server': 23,
   'Choose the Jitsi server that hosts the video call links Easy!Appointments creates for new appointments. Links are created only while Jitsi is enabled under Integrations in Admin.': 24,
   'Jitsi URL': 25,
-  'The address your customers use to reach your Jitsi server. Leave empty to use the public server at meet.jit.si.': 26,
+  'The address your customers use to reach the Jitsi server.': 26,
   'Must be a web address such as https://meet.example.com': 27,
+  'Jitsi Server': 28,
+  'To use Jitsi on this server, install Jitsi Meet from the marketplace first.': 29,
+  'Jitsi on this server': 30,
+  Address: 31,
+  'The Jitsi address your customers will open. Customers outside your network need a public domain.': 32,
+  'External Jitsi server': 33,
+
+  // dependencies.ts
+  'Hosts the video calls linked from appointments': 34,
+
+  // init/watchJitsiAddress.ts
+  'Jitsi no longer has the address used in video call links. Choose another.': 35,
 } as const
 
 /**

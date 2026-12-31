@@ -1,4 +1,9 @@
 import { T } from '@start9labs/start-sdk'
+import {
+  uiHostId as jitsiHostId,
+  uiInterfaceId as jitsiInterfaceId,
+  uiPort as jitsiPort,
+} from 'jitsi-startos/startos/utils'
 import { sdk } from './sdk'
 
 export const uiPort = 80
@@ -56,6 +61,24 @@ $config['crlf'] = "\\r\\n";
 $config['newline'] = "\\r\\n";
 `
 }
+
+/** The addresses of Jitsi on this server, public domains first and HTTPS before HTTP. */
+export const localJitsiUrls = (effects: T.Effects) =>
+  sdk.host.get(effects, { packageId: 'jitsi', hostId: jitsiHostId }, (host) => {
+    const address =
+      host?.bindings[jitsiPort]?.interfaces[jitsiInterfaceId]?.addressInfo
+        .nonLocal
+    if (!address) return []
+    return address
+      .format('hostname-info')
+      .sort(
+        (a, b) =>
+          Number(b.metadata.kind === 'public-domain') -
+            Number(a.metadata.kind === 'public-domain') ||
+          Number(b.ssl) - Number(a.ssl),
+      )
+      .map(address.toUrl)
+  })
 
 // Upstream hardcodes https://meet.jit.si/ in this class.
 export const jitsiClientPhp = (

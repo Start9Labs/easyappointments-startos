@@ -22,7 +22,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const store = await storeJson.read().const(effects)
   if (!store) throw new Error(i18n('store.json not found'))
-  const { dbPassword, adminPassword, smtp, jitsiUrl } = store
+  const { dbPassword, adminPassword, smtp, jitsi } = store
 
   const url =
     (await primaryUrl.bestUsable(effects).const()) ?? `http://localhost`
@@ -49,10 +49,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
     config: configPhp(url, dbPassword),
     email: emailPhp(smtpCredentials),
   })
-  if (jitsiUrl) {
+  if (jitsi) {
     await appSub.writeFile(
       `${APP_DIR}/application/libraries/Jitsi_client.php`,
-      jitsiClientPhp(jitsiUrl),
+      jitsiClientPhp(jitsi.url),
     )
   }
   const console_ = (command: string): [string, ...string[]] => [

@@ -1,6 +1,9 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { localJitsiUrls } from '../utils'
+
+const { InputSpec, Value, Variants } = sdk
 
 // PHP limits the full hostname to 253 characters.
 const maxJitsiUrlLength = 200
@@ -23,35 +26,67 @@ export const setJitsiServer = sdk.Action.withInput(
     visibility: 'enabled',
   }),
 
-  sdk.InputSpec.of({
-    jitsiUrl: sdk.Value.text({
-      name: i18n('Jitsi URL'),
-      description: i18n(
-        'The address your customers use to reach your Jitsi server. Leave empty to use the public server at meet.jit.si.',
-      ),
-      required: false,
-      default: null,
-      placeholder: 'https://meet.example.com',
-      inputmode: 'url',
-      maxLength: maxJitsiUrlLength,
-      patterns: [
-        {
-          regex: `^(?=.{1,${maxJitsiUrlLength}}$)https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
-          description: i18n(invalidJitsiUrl),
-        },
-      ],
+  InputSpec.of({
+    jitsi: Value.dynamicUnion(async ({ effects }) => {
+      const urls = await localJitsiUrls(effects).once()
+      return {
+        name: i18n('Jitsi Server'),
+        description: i18n(
+          'To use Jitsi on this server, install Jitsi Meet from the marketplace first.',
+        ),
+        default: urls.length ? 'local' : 'external',
+        disabled: urls.length ? false : ['local'],
+        variants: Variants.of({
+          local: {
+            name: i18n('Jitsi on this server'),
+            spec: InputSpec.of({
+              url: Value.dynamicSelect(async () => ({
+                name: i18n('Address'),
+                description: i18n(
+                  'The Jitsi address your customers will open. Customers outside your network need a public domain.',
+                ),
+                default: urls[0] ?? null,
+                values: Object.fromEntries(urls.map((url) => [url, url])),
+              })),
+            }),
+          },
+          external: {
+            name: i18n('External Jitsi server'),
+            spec: InputSpec.of({
+              url: Value.text({
+                name: i18n('Jitsi URL'),
+                description: i18n(
+                  'The address your customers use to reach the Jitsi server.',
+                ),
+                required: true,
+                default: 'https://meet.jit.si',
+                placeholder: 'https://meet.example.com',
+                inputmode: 'url',
+                maxLength: maxJitsiUrlLength,
+                patterns: [
+                  {
+                    regex: `^(?=.{1,${maxJitsiUrlLength}}$)https?://${label}(\\.${label})*(:${port})?(/[A-Za-z0-9._~\\-]+)*/?$`,
+                    description: i18n(invalidJitsiUrl),
+                  },
+                ],
+              }),
+            }),
+          },
+        }),
+      }
     }),
   }),
 
-  async ({ effects }) => ({
-    jitsiUrl: (await storeJson.read((s) => s.jitsiUrl).once()) || null,
-  }),
+  async ({ effects }) => {
+    const jitsi = await storeJson.read((s) => s.jitsi).once()
+    return jitsi
+      ? { jitsi: { selection: jitsi.server, value: { url: jitsi.url } } }
+      : null
+  },
 
   async ({ effects, input }) => {
-    const jitsiUrl = input.jitsiUrl ?? ''
-    if (jitsiUrl && !URL.canParse(jitsiUrl)) {
-      throw new Error(i18n(invalidJitsiUrl))
-    }
-    return storeJson.merge(effects, { jitsiUrl })
+    const { selection: server, value } = input.jitsi
+    if (!URL.canParse(value.url)) throw new Error(i18n(invalidJitsiUrl))
+    await storeJson.merge(effects, { jitsi: { server, url: value.url } })
   },
 )
